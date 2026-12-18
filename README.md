@@ -36,6 +36,9 @@ python3 marginkit.py policy.json base.jsonl candidate.jsonl
 Five extra searches cut margin from 97.90% to 47.90%. The command exits 1 by design. Substitute base.jsonl for candidate.jsonl to see a pass.
 
 ## Use your own evaluation
+
+Already use Promptfoo? [Replay two saved eval exports locally](examples/PROMPTFOO.md) without replacing your eval runner.
+
 1. Export one JSON line per completed test case in each run. Match account and task strings exactly. Set ok from your evaluator. Include failed tasks.
 2. List each charge as [event ID, meter name, integer units]. IDs are local to a task. Repeat the same ID for duplicate delivery and assign new IDs to billable retries. Separate cached tokens from uncached input. Use explicit zero usage for free work.
 3. Set rates in integer billionths of a USD per unit and prices in the same currency units per success by account. Example prices are fictional. Use different meter names for different models. Include all delivery costs you want measured.
