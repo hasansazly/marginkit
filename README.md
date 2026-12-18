@@ -44,6 +44,8 @@ This checks supplied traces. It cannot detect omitted charges or verify outcomes
 ## Reproduce
 Run python3 -m unittest and python3 benchmark.py with assertions enabled. See RESULTS.txt for one local Python 3.12 run. Timing includes generation and comparison in memory and excludes JSON decoding. Each customer has 900 wins and 100 failures. A hidden tool loop affects only the last customer. The overall margin remains above 95%. The benchmark uses arithmetic series for expected costs. It measures synthetic accounting correctness and has no external competitor scores.
 
+[Dense-regression memory benchmark](docs/BENCHMARK_DRIVERS.md): a reproducible comparison against the published beta, with memory and runtime reported separately.
+
 ## Contributing
 Open an issue with a minimal anonymized failing trace, the policy and hand-calculated expectations. Include a regression test with changes. Keep the local engine independent of hosted services. Apache License 2.0.
 
