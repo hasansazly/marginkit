@@ -36,6 +36,12 @@ jobs:
           python -m build
           twine check dist/*
           pip install dist/*.whl
+          marginkit-history runs.sqlite save old policy.json base.jsonl
+          marginkit-history runs.sqlite save new policy.json candidate.jsonl
+          marginkit-history runs.sqlite list
+          status=0
+          marginkit-history runs.sqlite compare old new --html changes.html || status=$?
+          test "$status" = 1
           marginkit-audit policy.json candidate.jsonl invoice.json
           python -c "import margin_capture"
           marginkit policy.json base.jsonl base.jsonl --scenarios scenarios.json
@@ -63,3 +69,28 @@ jobs:
           path: |
             dist/*
             review.html
+  release:
+    if: >-
+      github.repository == 'hasansazly/marginkit' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'MarginKit 0.5: publish beta with snapshot replay - .github/workflows/test.yml'
+    needs: [verify, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: marginkit-dist
+      - name: Publish verified beta files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          wheel=dist/marginkit_agent_ci-0.5.0-py3-none-any.whl
+          source=dist/marginkit_agent_ci-0.5.0.tar.gz
+          sha256sum "$wheel" "$source" review.html | sed 's|  dist/|  |' > SHA256SUMS
+          gh release create v0.5.0 "$wheel" "$source" review.html SHA256SUMS \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "MarginKit 0.5.0 · Public beta" \
+            --notes "Compare AI agent changes before deployment. Includes local trace history, contract simulations, account-level margin checks, invoice reconciliation and an offline HTML report. Install the attached Python wheel in a fresh environment. See the tagged README for demo inputs. Pricing and outcome labels are supplied by the operator. This beta has been tested on synthetic workloads and selected public usage examples."
+          gh release view v0.5.0 --json url,assets,isDraft,isPrerelease,targetCommitish
