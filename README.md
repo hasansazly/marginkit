@@ -1,4 +1,4 @@
-# MarginKit 0.1.0
+# MarginKit 0.2.0
 Catch an expensive agent change before merging. Compare two recorded workloads locally by customer with Python 3.10+ and no runtime dependencies.
 
 ## Try the demo
@@ -22,3 +22,17 @@ Run python3 -m unittest and python3 benchmark.py with assertions enabled. See RE
 
 ## Contributing
 Open an issue with a minimal anonymized failing trace, the policy and hand-calculated expectations. Include a regression test with changes. Keep the local engine independent of hosted services. Apache License 2.0.
+
+## Install from a checkout
+Run `python3 -m pip install .` inside the cloned repository, then use `marginkit policy.json base.jsonl candidate.jsonl`.
+
+## Recorded text usage
+Instead of manually computing token events, include a calls array with the final response ID, model, provider and usage. Keep account, task and ok from your own evaluator.
+
+```json
+{"account":"demo","task":"1","ok":true,"calls":[{"provider":"openai","model":"m","id":"r","usage":{"input_tokens":100,"input_tokens_details":{"cached_tokens":80},"output_tokens":10}}]}
+```
+
+Set rates for openai/m/input, openai/m/cached and openai/m/output in billionths of a dollar per token. Replace m with the exact recorded model. OpenAI Responses input includes cached tokens. Anthropic Messages reports them separately. For anthropic use the same meter suffixes plus write5m and write1h for cache creation. See test_usage.py for both formats. Supply explicit read and write counts for Anthropic and the TTL breakdown for writes. Missing required data fails closed.
+
+Use final text usage only. Streaming deltas, multimodal pricing, service tiers and automatic tool fee extraction are unsupported. Add separate tool charges under events with simple IDs. Never duplicate model charges there. Response IDs must be unique per task except for exact redelivery. No API keys or prompts are needed.
