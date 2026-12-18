@@ -145,15 +145,81 @@ def compare(base, candidate, policy):
     return report
 
 
+def summary(report):
+    blocked = sum(bool(row["failures"]) for row in report.values())
+    lines = [f"## MarginKit · {blocked} of {len(report)} accounts blocked",
+             "", "| Metric | Baseline | Candidate |", "|---|---:|---:|"]
+    for key in ("tasks", "wins", "cost", "revenue", "profit"):
+        values = [sum(r[side][key] for r in report.values()) for side in ("base", "candidate")]
+        if key not in ("tasks", "wins"):
+            values = [usd(v) for v in values]
+        lines.append(f"| {key} | {values[0]} | {values[1]} |")
+    for reason in ("quality", "margin", "cost per success growth"):
+        lines.append(f"\n- {reason}: {sum(reason in r['failures'] for r in report.values())}")
+    return "\n".join(lines) + "\n"
+
+
+def usd(n):
+    dollars, fraction = divmod(abs(n), 10**9)
+    return f"{'-' if n < 0 else ''}${dollars:,}.{fraction:09d}".rstrip("0").rstrip(".")
+
+
+def dashboard(report):
+    from html import escape
+    blocked = sum(bool(r["failures"]) for r in report.values())
+    cards = []
+    for name, r in sorted(report.items(), key=lambda item: item[1]["candidate"]["profit"]):
+        reasons = ", ".join(r["failures"])
+        rows = []
+        for key in ("tasks", "wins", "cost", "cost_per_success", "revenue", "profit", "margin_bp"):
+            def fmt(v):
+                if v is None:
+                    return "—"
+                if key == "margin_bp":
+                    return f"{v / 100:.2f}%"
+                return str(v) if key in ("tasks", "wins") else usd(v)
+            a, b = (fmt(r[k][key]) for k in ("base", "candidate"))
+            rows.append(f"<tr><td>{key.replace('_bp','').replace('_',' ')}</td><td>{a}</td><td>{b}</td></tr>")
+        meters = "".join(f"<li>{escape(k)} · {usd(n)}</li>" for k, n in
+                         sorted(r["delta_by_meter"].items(), key=lambda x: -abs(x[1])) if n)
+        cards.append(f"""<details class="{'bad' if reasons else 'good'}" {'open' if reasons else ''}>
+        <summary><b>{escape(name)}</b> · {reasons or 'Passed'}</summary>
+        <table><tr><th>Metric</th><th>Baseline</th><th>Candidate</th></tr>{''.join(rows)}</table>
+        <h3>Change in spend</h3><ul>{meters or '<li>Unchanged</li>'}</ul></details>""")
+    return """<!doctype html><html lang=en><meta charset=utf-8>
+    <meta name=viewport content="width=device-width,initial-scale=1"><title>MarginKit review</title>
+    <style>body{background:#101821;color:#eef5ff;font:16px/1.6 system-ui;max-width:860px;margin:auto;padding:5vw}
+    header,h3{color:#77e2cf;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
+    details,input{background:#1c2836;padding:1rem;border:1px solid #374963;border-radius:12px;margin:12px 0;overflow:auto;color:inherit}
+    summary{cursor:pointer;color:#77e2cf}.bad summary{color:#ffb58e}b{color:white}
+    table{width:100%;text-align:right;margin-top:1rem;font-variant-numeric:tabular-nums}
+    td,th{border-bottom:1px solid #374963;padding:.4rem}tr>:first-child{text-align:left}
+    </style><header>MarginKit / Release review</header>""" + f"""
+    <h1>{blocked} of {len(report)} accounts blocked</h1>
+    <input id=q type=search placeholder="Filter accounts" aria-label="Filter accounts">
+    <label><input id=f type=checkbox> Blocked only</label>""" + "".join(cards) + """
+    <script>const query=document.querySelector('#q'), failures=document.querySelector('#f');
+    document.oninput=()=>document.querySelectorAll('details').forEach(d=>{
+    d.hidden=(failures.checked && d.classList.contains('good')) ||
+    !d.querySelector('b').textContent.toLowerCase().includes(query.value.toLowerCase())})
+    </script></html>"""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("policy", "base", "candidate"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--html", type=Path)
+    parser.add_argument("--summary", type=Path)
     args = parser.parse_args()
     try:
         policy = decode(args.policy.read_text(encoding="utf8"))
         with args.base.open(encoding="utf8") as a, args.candidate.open(encoding="utf8") as b:
             result = compare(map(decode, a), map(decode, b), policy)
+        for dest, render in ((args.html, dashboard), (args.summary, summary)):
+            if dest:
+                with dest.open("x", encoding="utf8") as output:
+                    output.write(render(result))
         print(json.dumps(result, indent=2, sort_keys=True))
         return int(any(r["failures"] for r in result.values()))
     except (ValueError, TypeError, KeyError, OSError, IndexError, RecursionError) as error:
