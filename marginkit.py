@@ -30,13 +30,61 @@ def label(x):
     return x
 
 
+def charges(call):
+    """Expand one final, text-only response into distinct billable meters."""
+    uid = label(call["id"])
+    model = label(call["model"])
+    provider = call["provider"]
+    usage = call["usage"]
+    incoming = number(usage["input_tokens"])
+    counts = {"output": number(usage["output_tokens"])}
+    if provider == "openai":
+        cached = number(usage["input_tokens_details"]["cached_tokens"])
+        counts.update(input=number(incoming - cached), cached=cached)
+    elif provider == "anthropic":
+        counts.update(input=incoming, cached=number(usage["cache_read_input_tokens"]))
+        writes = number(usage["cache_creation_input_tokens"])
+        if writes or usage.get("cache_creation"):
+            split = usage["cache_creation"]
+            short = number(split["ephemeral_5m_input_tokens"])
+            long = number(split["ephemeral_1h_input_tokens"])
+            require(short + long == writes, "cache write totals disagree")
+            counts.update(write5m=short, write1h=long)
+    else:
+        raise ValueError("unknown provider")
+    return uid, {f"{provider}/{model}/{k}": v for k, v in counts.items()}
+
+
+def expand(row):
+    if "calls" not in row:
+        return row
+    row = row.copy()
+    calls = row.pop("calls")
+    require(isinstance(calls, list) and calls, "missing calls")
+    extra = row.get("events", [])
+    require(isinstance(extra, list), "invalid events")
+    events = list(extra)
+    seen = {}
+    for call in calls:
+        uid, meters = charges(call)
+        if uid in seen:
+            require(seen[uid] == meters, "conflicting response ID")
+            continue
+        seen[uid] = meters
+        for meter, units in meters.items():
+            if units:
+                events.append([json.dumps([uid, meter]), meter, units])
+    row["events"] = events
+    return row
+
+
 def aggregate(rows, policy):
     rates = policy["rates"]
     prices = policy["prices"]
     tasks = set()
     accounts = defaultdict(Counter)
     costs = defaultdict(Counter)
-    for row in rows:
+    for row in map(expand, rows):
         require(set(row) == {"account", "task", "ok", "events"}, "invalid task fields")
         account = label(row["account"])
         key = account, label(row["task"])
