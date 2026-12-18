@@ -1,0 +1,22 @@
+name: External cost parity
+on:
+  workflow_dispatch:
+  push:
+    paths: [parity.py, .github/workflows/parity.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install litellm==1.80.11
+      - run: python parity.py --litellm
