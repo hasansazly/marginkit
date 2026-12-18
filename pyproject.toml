@@ -14,4 +14,4 @@ license = "Apache-2.0"
 marginkit = "marginkit:main"
 
 [tool.setuptools]
-py-modules = ["marginkit", "margin_contracts"]
+py-modules = ["marginkit", "margin_contracts", "margin_capture"]
