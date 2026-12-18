@@ -1,4 +1,4 @@
-# MarginKit 0.2.0
+# MarginKit 0.3.0
 Catch an expensive agent change before merging. Compare two recorded workloads locally by customer with Python 3.10+ and no runtime dependencies.
 
 ## Try the demo
@@ -36,3 +36,46 @@ Instead of manually computing token events, include a calls array with the final
 Set rates for openai/m/input, openai/m/cached and openai/m/output in billionths of a dollar per token. Replace m with the exact recorded model. OpenAI Responses input includes cached tokens. Anthropic Messages reports them separately. For anthropic use the same meter suffixes plus write5m and write1h for cache creation. See test_usage.py for both formats. Supply explicit read and write counts for Anthropic and the TTL breakdown for writes. Missing required data fails closed.
 
 Use final text usage only. Streaming deltas, multimodal pricing, service tiers and automatic tool fee extraction are unsupported. Add separate tool charges under events with simple IDs. Never duplicate model charges there. Response IDs must be unique per task except for exact redelivery. No API keys or prompts are needed.
+
+## Review a release locally
+
+Use a fresh virtual environment. The PyPI name marginkit belongs to a separate listing. Install this project from source or use the marginkit-agent-ci wheel from a verified main branch run.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+marginkit policy.json base.jsonl candidate.jsonl --html review.html --summary review.md
+```
+
+The demo deliberately returns 1. Open review.html locally to search accounts, filter failures and inspect cost drivers. Reports require new filenames. The HTML and JSON include identifiers. The Markdown summary only contains totals and failure counts.
+
+## Check a pull request
+
+After your evaluation step produces both traces, add this step to a Linux job with Python 3.10+ and read-only permissions. Keep policy and baseline under trusted control. Protect the resulting check in branch rules if you want to block merges.
+
+```yaml
+- uses: hasansazly/marginkit@80377f425ce985d904fbe9e3acd1d9c901502c4d
+  with:
+    policy: policy.json
+    baseline: base.jsonl
+    candidate: candidate.jsonl
+```
+
+## Evidence and limitations
+
+[External comparison](https://github.com/hasansazly/marginkit/actions/runs/50222270448) used the five recorded usage examples from [OpenAI Prompt Caching 101](https://github.com/openai/openai-cookbook/blob/main/examples/Prompt_Caching101.ipynb). The notebook blob ID is recorded in parity.py. We normalized Chat Completions counters to Responses fields and applied fixed historical text rates. All amounts below are billionths of a dollar.
+
+| Input | Cached subset | Output | Expected | MarginKit | LiteLLM 1.80.11 |
+|---:|---:|---:|---:|---:|---:|
+|1079|0|17|172050|172050|172050|
+|1136|1024|64|132000|132000|132000|
+|1548|0|65|4520000|4520000|4520000|
+|1548|1280|86|3130000|3130000|3130000|
+|1548|0|29|4160000|4160000|4160000|
+
+Run python parity.py for local checks. The External cost parity workflow runs both engines. This sample establishes agreement on text pricing only. It says nothing about relative speed, real customer margins or provider invoices.
+
+## Distribution
+
+Each successful package job uploads a wheel, source archive and sample report for download. For PyPI, configure a trusted publisher for marginkit-agent-ci, owner hasansazly, repository marginkit, workflow publish.yml and environment pypi. Verify name availability and protect the environment with a reviewer before manually running Publish approved release on main. The workflow uses short-lived identity credentials.
