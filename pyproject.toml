@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marginkit"
+version = "0.2.0"
+description = "Offline financial regression checks for AI agent workloads"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+
+[project.scripts]
+marginkit = "marginkit:main"
+
+[tool.setuptools]
+py-modules = ["marginkit"]
