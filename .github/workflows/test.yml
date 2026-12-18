@@ -36,6 +36,9 @@ jobs:
           python -m build
           twine check dist/*
           pip install dist/*.whl
+          marginkit-audit policy.json candidate.jsonl invoice.json
+          python -c "import margin_capture"
+          marginkit policy.json base.jsonl base.jsonl --scenarios scenarios.json
           status=0
           marginkit policy.json base.jsonl candidate.jsonl --html review.html || status=$?
           test "$status" = 1
