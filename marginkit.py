@@ -1,0 +1,116 @@
+"""Offline agent financial regression checks."""
+import argparse
+import json
+from collections import Counter, defaultdict
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def unique(items):
+    result = dict(items)
+    require(len(result) == len(items), "duplicate JSON key")
+    return result
+
+
+def decode(text):
+    return json.loads(text, object_pairs_hook=unique)
+
+
+def number(x):
+    require(type(x) is int and x >= 0, "expected nonnegative integer")
+    return x
+
+
+def label(x):
+    require(isinstance(x, str) and x.strip(), "missing identifier")
+    return x
+
+
+def aggregate(rows, policy):
+    rates = policy["rates"]
+    prices = policy["prices"]
+    tasks = set()
+    accounts = defaultdict(Counter)
+    costs = defaultdict(Counter)
+    for row in rows:
+        require(set(row) == {"account", "task", "ok", "events"}, "invalid task fields")
+        account = label(row["account"])
+        key = account, label(row["task"])
+        require(key not in tasks, "duplicate task")
+        tasks.add(key)
+        ok = row["ok"]
+        require(type(ok) is bool, "expected boolean outcome")
+        events = row["events"]
+        require(isinstance(events, list) and events, "missing events")
+        seen = {}
+        for event in events:
+            require(isinstance(event, list) and len(event) == 3, "invalid charge")
+            uid, meter, units = event
+            label(uid)
+            label(meter)
+            number(units)
+            if uid in seen:
+                require(seen[uid] == event, "conflicting duplicate charge")
+                continue
+            seen[uid] = event
+            costs[account][meter] += units * number(rates[meter])
+        stats = accounts[account]
+        stats["tasks"] += 1
+        stats["wins"] += ok
+        stats["revenue"] += number(prices[account]) * ok
+    require(tasks, "empty workload")
+    for account, stats in accounts.items():
+        stats["cost"] = sum(costs[account].values())
+    return tasks, accounts, costs
+
+
+def compare(base, candidate, policy):
+    require(set(policy) == {"rates", "prices", "margin_bp", "quality_bp", "growth_bp"},
+            "invalid policy fields")
+    margin, quality, growth = [number(policy[k]) for k in
+                               ("margin_bp", "quality_bp", "growth_bp")]
+    require(max(margin, quality) <= 10000, "invalid basis points")
+    keys, old, before = aggregate(base, policy)
+    other, new, after = aggregate(candidate, policy)
+    require(keys == other, "unmatched workload")
+    report = {}
+    for account, b in new.items():
+        a = old[account]
+        reasons = []
+        if not b["wins"] or b["wins"] * 10000 < quality * b["tasks"]:
+            reasons.append("quality")
+        if not b["revenue"] or b["cost"] * 10000 > (10000 - margin) * b["revenue"]:
+            reasons.append("margin")
+        if a["wins"] and b["cost"] * a["wins"] * 10000 > a["cost"] * b["wins"] * (10000 + growth):
+            reasons.append("cost per success growth")
+        for s in (a, b):
+            s["profit"] = s["revenue"] - s["cost"]
+            s["margin_bp"] = s["profit"] * 10000 // s["revenue"] if s["revenue"] else None
+            s["cost_per_success"] = s["cost"] // s["wins"] if s["wins"] else None
+        delta = after[account].copy()
+        delta.subtract(before[account])
+        report[account] = dict(base=a, candidate=b, delta_by_meter=delta, failures=reasons)
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("policy", "base", "candidate"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    try:
+        policy = decode(args.policy.read_text(encoding="utf8"))
+        with args.base.open(encoding="utf8") as a, args.candidate.open(encoding="utf8") as b:
+            result = compare(map(decode, a), map(decode, b), policy)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return int(any(r["failures"] for r in result.values()))
+    except (ValueError, TypeError, KeyError, OSError, IndexError, RecursionError) as error:
+        parser.error(str(error))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
