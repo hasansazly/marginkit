@@ -12,6 +12,7 @@ license = "Apache-2.0"
 
 [project.scripts]
 marginkit = "marginkit:main"
+marginkit-audit = "margin_audit:main"
 
 [tool.setuptools]
-py-modules = ["marginkit", "margin_contracts", "margin_capture"]
+py-modules = ["marginkit", "margin_contracts", "margin_capture", "margin_audit"]
