@@ -1,0 +1,7 @@
+{
+  "Per resolution": {"demo": 140000000},
+  "Monthly bundle": {"demo": {
+    "fee": 120000000, "included": 1,
+    "tiers": [{"units": 10, "price": 90000000}, {"units": null, "price": 70000000}]
+  }}
+}
