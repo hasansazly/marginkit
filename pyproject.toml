@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "marginkit-agent-ci"
-version = "0.4.0"
+version = "0.5.0"
 description = "Offline financial regression checks for AI agent workloads"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,7 @@ license = "Apache-2.0"
 [project.scripts]
 marginkit = "marginkit:main"
 marginkit-audit = "margin_audit:main"
+marginkit-history = "margin_history:main"
 
 [tool.setuptools]
-py-modules = ["marginkit", "margin_contracts", "margin_capture", "margin_audit"]
+py-modules = ["marginkit", "margin_contracts", "margin_capture", "margin_audit", "margin_history"]
