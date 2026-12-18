@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "marginkit-agent-ci"
-version = "0.5.0"
+version = "0.5.1rc1"
 description = "Offline financial regression checks for AI agent workloads"
 readme = "README.md"
 requires-python = ">=3.10"
