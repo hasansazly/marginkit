@@ -1,0 +1,28 @@
+name: MarginKit review
+description: Check matched JSONL workloads and show aggregate results without account names
+inputs:
+  policy:
+    description: Trusted pricing and thresholds
+    required: true
+  baseline:
+    description: Baseline JSONL
+    required: true
+  candidate:
+    description: Candidate JSONL
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        POLICY: ${{ inputs.policy }}
+        BASE: ${{ inputs.baseline }}
+        NEXT: ${{ inputs.candidate }}
+      run: |
+        dir=$(mktemp -d)
+        status=0
+        python3 -I "$GITHUB_ACTION_PATH/marginkit.py" "$POLICY" "$BASE" "$NEXT" --summary "$dir/check.md" > /dev/null || status=$?
+        if [[ -f "$dir/check.md" ]]; then
+          cat "$dir/check.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$status"
