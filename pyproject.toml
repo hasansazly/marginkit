@@ -1,17 +1,17 @@
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "marginkit-agent-ci"
-version = "0.3.0"
+version = "0.4.0"
 description = "Offline financial regression checks for AI agent workloads"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {file = "LICENSE"}
+license = "Apache-2.0"
 
 [project.scripts]
 marginkit = "marginkit:main"
 
 [tool.setuptools]
-py-modules = ["marginkit"]
+py-modules = ["marginkit", "margin_contracts"]
