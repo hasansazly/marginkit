@@ -1,0 +1,2 @@
+100 accounts, 100000 pairs, 1241000 event records in 1.559s
+All totals matched. Flagged only account 99.
