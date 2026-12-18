@@ -55,7 +55,7 @@ The demo deliberately returns 1. Open review.html locally to search accounts, fi
 After your evaluation step produces both traces, add this step to a Linux job with Python 3.10+ and read-only permissions. Keep policy and baseline under trusted control. Protect the resulting check in branch rules if you want to block merges.
 
 ```yaml
-- uses: hasansazly/marginkit@b16c58970dc6a4ef4d754cbfaa1a112e455603f8
+- uses: hasansazly/marginkit@c7d49826f469aa13bf62003e5dd2673d10609d25
   with:
     policy: policy.json
     baseline: base.jsonl
