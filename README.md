@@ -1,4 +1,4 @@
-# MarginKit 0.3.0
+# MarginKit 0.4.0
 Catch an expensive agent change before merging. Compare two recorded workloads locally by customer with Python 3.10+ and no runtime dependencies.
 
 ## Try the demo
@@ -55,7 +55,7 @@ The demo deliberately returns 1. Open review.html locally to search accounts, fi
 After your evaluation step produces both traces, add this step to a Linux job with Python 3.10+ and read-only permissions. Keep policy and baseline under trusted control. Protect the resulting check in branch rules if you want to block merges.
 
 ```yaml
-- uses: hasansazly/marginkit@80377f425ce985d904fbe9e3acd1d9c901502c4d
+- uses: hasansazly/marginkit@b16c58970dc6a4ef4d754cbfaa1a112e455603f8
   with:
     policy: policy.json
     baseline: base.jsonl
@@ -79,3 +79,32 @@ Run python parity.py for local checks. The External cost parity workflow runs bo
 ## Distribution
 
 Each successful package job uploads a wheel, source archive and sample report for download. For PyPI, configure a trusted publisher for marginkit-agent-ci, owner hasansazly, repository marginkit, workflow publish.yml and environment pypi. Verify name availability and protect the environment with a reviewer before manually running Publish approved release on main. The workflow uses short-lived identity credentials.
+
+## Capture a real task in Python
+
+Wrap an existing final text response from OpenAI Responses, Chat Completions or Anthropic Messages. This helper makes no network calls. Use a separate trace per task and a single writer per file.
+
+```python
+from margin_capture import Trace
+
+def log_result(response, succeeded):
+    trace = Trace("demo", "case-001")
+    trace.record("openai", response)
+    trace.tool("lookup-1", "search", 1)
+    with open("run.jsonl", "a", encoding="utf8") as out:
+        trace.write(out, ok=succeeded)
+```
+
+Record each retry before writing the task. Use "anthropic" for Messages. Only response ID, model, provider and selected numeric counters are extracted. Keep identifiers free of personal data. Missing counts cause an error. Supply separate events for tools and other fees. The caller must evaluate success and capture any billable failures without response objects.
+
+## Test pricing without changing the release decision
+
+```bash
+python marginkit.py policy.json base.jsonl candidate.jsonl --scenarios scenarios.json --html contracts.html
+```
+
+The example delivers a task for $0.0521. A 60% margin requires $0.13025 per success. The $0.14 option meets that floor. The original gate still fails. Review the ten largest cost increases or lost successes ranked by added spend per customer. Task IDs are visible in JSON and HTML.
+
+Each scenario maps every measured account to either a flat price per win or a contract object like the one in scenarios.json. The main policy prices field accepts both formats. Use exactly one complete billing period per customer per run. Each fee applies once, included successes consume the allowance, and remaining successes fill successive tiers. Units specify tier width and the last tier uses null for unlimited volume. No extrapolation is performed. Use a representative full period for subscription contracts. All money uses billionths of a USD.
+
+Minimum revenue rounds up and requires positive revenue. The minimum flat price assumes one charge per success. A null result means there are no successes or the requested margin cannot cover positive spend. A pricing change cannot fix a quality failure.
