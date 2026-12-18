@@ -108,3 +108,7 @@ The example delivers a task for $0.0521. A 60% margin requires $0.13025 per succ
 Each scenario maps every measured account to either a flat price per win or a contract object like the one in scenarios.json. The main policy prices field accepts both formats. Use exactly one complete billing period per customer per run. Each fee applies once, included successes consume the allowance, and remaining successes fill successive tiers. Units specify tier width and the last tier uses null for unlimited volume. No extrapolation is performed. Use a representative full period for subscription contracts. All money uses billionths of a USD.
 
 Minimum revenue rounds up and requires positive revenue. The minimum flat price assumes one charge per success. A null result means there are no successes or the requested margin cannot cover positive spend. A pricing change cannot fix a quality failure.
+
+## Reconcile actual costs
+
+Run `marginkit-audit policy.json candidate.jsonl invoice.json`. Supply a normalized JSON object mapping each meter to its invoice total in billionths of USD before tax. Match the trace period, discounts and account scope. Differences equal billed minus estimated. Set --tolerance to the allowed absolute rounding difference per meter. Missing lines and untracked charges always fail, even if discrepancies cancel in the total. Exit codes are 0 for matched, 1 for differences, 2 for invalid input. The example is synthetic. Raw provider invoice formats and tax adjustments require preprocessing.
