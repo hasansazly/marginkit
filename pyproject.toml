@@ -3,7 +3,7 @@ requires = ["setuptools>=61", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "marginkit"
+name = "marginkit-agent-ci"
 version = "0.3.0"
 description = "Offline financial regression checks for AI agent workloads"
 readme = "README.md"
