@@ -1,6 +1,6 @@
 """Offline agent financial regression checks."""
 import argparse
-from heapq import nlargest
+from heapq import heappush, heapreplace
 from margin_contracts import settle, target, validate, simulate
 import json
 from collections import Counter, defaultdict
@@ -141,7 +141,13 @@ def compare(base, candidate, policy):
     for (account, task), (cost, ok) in other.items():
         previous, was_ok = keys[account, task]
         if cost > previous or (was_ok and not ok):
-            changes[account].append((cost - previous, task, was_ok, ok))
+            # Keep only the tuples the report could include.
+            driver = (cost - previous, task, was_ok, ok)
+            leaders = changes[account]
+            if len(leaders) < 10:
+                heappush(leaders, driver)
+            elif driver > leaders[0]:
+                heapreplace(leaders, driver)
     report = {}
     for account, b in new.items():
         a = old[account]
@@ -161,7 +167,7 @@ def compare(base, candidate, policy):
         minimum, price = target(b["cost"], b["wins"], margin)
         shortfall = None if minimum is None else max(0, minimum - b["revenue"])
         drivers = [dict(task=t, cost_change=d, previously_ok=x, ok=y)
-                   for d, t, x, y in nlargest(10, changes[account])]
+                   for d, t, x, y in sorted(changes[account], reverse=True)]
         report[account] = dict(base=a, candidate=b, delta_by_meter=delta, failures=reasons,
                                minimum_revenue=minimum, revenue_gap=shortfall,
                                minimum_flat_price=price, task_drivers=drivers)

@@ -55,3 +55,26 @@ class TestCore(unittest.TestCase):
     def test_duplicate_task(self):
         with self.assertRaises(ValueError):
             check(row(), row())
+
+    def test_top_task_drivers_match_full_sort_per_account(self):
+        policy = dict(P, prices={"a": 100, "b": 100})
+        base, candidate = [], []
+        for account in ("a", "b"):
+            for i in range(32):
+                base.append(dict(row(20, task=f"{i:02}"), account=account))
+                delta = (i % 4 if account == "a" else i % 7) - 2
+                candidate.append(dict(row(20 + delta, i % 3 != 0, f"{i:02}"),
+                                      account=account))
+        report = compare(base, reversed(candidate), policy)
+        for account in policy["prices"]:
+            expected = sorted(
+                (after["events"][0][2] - before["events"][0][2],
+                 before["task"], before["ok"], after["ok"])
+                for before, after in zip(base, candidate)
+                if before["account"] == account and
+                (after["events"][0][2] > before["events"][0][2] or not after["ok"])
+            )[-10:][::-1]
+            self.assertEqual(report[account]["task_drivers"], [
+                dict(task=t, cost_change=d, previously_ok=was_ok, ok=ok)
+                for d, t, was_ok, ok in expected
+            ])
