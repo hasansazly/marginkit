@@ -1,0 +1,71 @@
+{
+  "cohorts": 12,
+  "growth_bp": 1000,
+  "input_sha256": [
+    "0a67c9efedc1bb60b65a29bb4b659ee824dafc8e820d34a00eac817b4e2946f8",
+    "2b63414395d8796ca30f65d7ddfe563f3fb7e9dd71e9a705ffc71a2e3916ff5d"
+  ],
+  "marginkit": {
+    "candidate": {
+      "base": {
+        "cost_nano_usd": 202743700004,
+        "solves": 344,
+        "tasks": 499
+      },
+      "blocked": [
+        "astropy",
+        "django",
+        "matplotlib",
+        "mwaskom",
+        "pallets",
+        "psf",
+        "pydata",
+        "pylint-dev",
+        "scikit-learn",
+        "sphinx-doc",
+        "sympy"
+      ],
+      "comparison": {
+        "cost_nano_usd": 330955322480,
+        "solves": 372,
+        "tasks": 499
+      }
+    },
+    "control": {
+      "base": {
+        "cost_nano_usd": 202743700004,
+        "solves": 344,
+        "tasks": 499
+      },
+      "blocked": [],
+      "comparison": {
+        "cost_nano_usd": 202743700004,
+        "solves": 344,
+        "tasks": 499
+      }
+    }
+  },
+  "omitted": [
+    "astropy__astropy-14995"
+  ],
+  "promptfoo": {
+    "agreement": 24,
+    "blocked": {
+      "candidate": [
+        "astropy",
+        "django",
+        "matplotlib",
+        "mwaskom",
+        "pallets",
+        "psf",
+        "pydata",
+        "pylint-dev",
+        "scikit-learn",
+        "sphinx-doc",
+        "sympy"
+      ],
+      "control": []
+    }
+  },
+  "promptfoo_version": "0.126.0"
+}
