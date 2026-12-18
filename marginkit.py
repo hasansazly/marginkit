@@ -1,5 +1,7 @@
 """Offline agent financial regression checks."""
 import argparse
+from heapq import nlargest
+from margin_contracts import settle, target, validate, simulate
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -56,6 +58,7 @@ def charges(call):
 
 
 def expand(row):
+    require(isinstance(row, dict), "expected task object")
     if "calls" not in row:
         return row
     row = row.copy()
@@ -81,7 +84,7 @@ def expand(row):
 def aggregate(rows, policy):
     rates = policy["rates"]
     prices = policy["prices"]
-    tasks = set()
+    tasks = {}
     accounts = defaultdict(Counter)
     costs = defaultdict(Counter)
     for row in map(expand, rows):
@@ -89,7 +92,7 @@ def aggregate(rows, policy):
         account = label(row["account"])
         key = account, label(row["task"])
         require(key not in tasks, "duplicate task")
-        tasks.add(key)
+        task_cost = 0
         ok = row["ok"]
         require(type(ok) is bool, "expected boolean outcome")
         events = row["events"]
@@ -105,13 +108,17 @@ def aggregate(rows, policy):
                 require(seen[uid] == event, "conflicting duplicate charge")
                 continue
             seen[uid] = event
-            costs[account][meter] += units * number(rates[meter])
+            amount = units * number(rates[meter])
+            costs[account][meter] += amount
+            task_cost += amount
+        tasks[key] = (task_cost, ok)
         stats = accounts[account]
         stats["tasks"] += 1
         stats["wins"] += ok
-        stats["revenue"] += number(prices[account]) * ok
+
     require(tasks, "empty workload")
     for account, stats in accounts.items():
+        stats["revenue"] = settle(prices[account], stats["wins"])
         stats["cost"] = sum(costs[account].values())
     return tasks, accounts, costs
 
@@ -122,9 +129,19 @@ def compare(base, candidate, policy):
     margin, quality, growth = [number(policy[k]) for k in
                                ("margin_bp", "quality_bp", "growth_bp")]
     require(max(margin, quality) <= 10000, "invalid basis points")
+    for field in ("rates", "prices"):
+        require(isinstance(policy[field], dict), "expected policy mapping")
+        for name, value in policy[field].items():
+            label(name)
+            (validate if field == "prices" else number)(value)
     keys, old, before = aggregate(base, policy)
     other, new, after = aggregate(candidate, policy)
-    require(keys == other, "unmatched workload")
+    require(keys.keys() == other.keys(), "unmatched workload")
+    changes = defaultdict(list)
+    for (account, task), (cost, ok) in other.items():
+        previous, was_ok = keys[account, task]
+        if cost > previous or (was_ok and not ok):
+            changes[account].append((cost - previous, task, was_ok, ok))
     report = {}
     for account, b in new.items():
         a = old[account]
@@ -141,7 +158,13 @@ def compare(base, candidate, policy):
             s["cost_per_success"] = s["cost"] // s["wins"] if s["wins"] else None
         delta = after[account].copy()
         delta.subtract(before[account])
-        report[account] = dict(base=a, candidate=b, delta_by_meter=delta, failures=reasons)
+        minimum, price = target(b["cost"], b["wins"], margin)
+        shortfall = None if minimum is None else max(0, minimum - b["revenue"])
+        drivers = [dict(task=t, cost_change=d, previously_ok=x, ok=y)
+                   for d, t, x, y in nlargest(10, changes[account])]
+        report[account] = dict(base=a, candidate=b, delta_by_meter=delta, failures=reasons,
+                               minimum_revenue=minimum, revenue_gap=shortfall,
+                               minimum_flat_price=price, task_drivers=drivers)
     return report
 
 
@@ -182,9 +205,22 @@ def dashboard(report):
             rows.append(f"<tr><td>{key.replace('_bp','').replace('_',' ')}</td><td>{a}</td><td>{b}</td></tr>")
         meters = "".join(f"<li>{escape(k)} · {usd(n)}</li>" for k, n in
                          sorted(r["delta_by_meter"].items(), key=lambda x: -abs(x[1])) if n)
+        gap = r["revenue_gap"]
+        need = usd(gap) if gap is not None else "Unreachable at current cost"
+        price = r["minimum_flat_price"]
+        equivalent = usd(price) if price is not None else "Unavailable"
+        drivers = "".join(f"<li>{escape(x['task'])} · {usd(x['cost_change'])} · "
+                          f"{'success' if x['ok'] else 'failed'}</li>" for x in r["task_drivers"])
+        options = "".join(f"<li>{escape(k)} · profit {usd(v['profit'])} · "
+                          f"{'meets margin' if v['meets_margin'] else 'below margin'}</li>"
+                          for k, v in r.get("scenarios", {}).items())
+        if options:
+            options = f"<h3>Alternative contracts</h3><ul>{options}</ul>"
         cards.append(f"""<details class="{'bad' if reasons else 'good'}" {'open' if reasons else ''}>
         <summary><b>{escape(name)}</b> · {reasons or 'Passed'}</summary>
         <table><tr><th>Metric</th><th>Baseline</th><th>Candidate</th></tr>{''.join(rows)}</table>
+        <h3>Margin target</h3>Revenue gap {need} · Minimum flat price per success {equivalent}
+        {options}<h3>Task changes by added cost</h3><ul>{drivers or '<li>None</li>'}</ul>
         <h3>Change in spend</h3><ul>{meters or '<li>Unchanged</li>'}</ul></details>""")
     return """<!doctype html><html lang=en><meta charset=utf-8>
     <meta name=viewport content="width=device-width,initial-scale=1"><title>MarginKit review</title>
@@ -211,11 +247,14 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--html", type=Path)
     parser.add_argument("--summary", type=Path)
+    parser.add_argument("--scenarios", type=Path, help="Named alternative contracts JSON")
     args = parser.parse_args()
     try:
         policy = decode(args.policy.read_text(encoding="utf8"))
         with args.base.open(encoding="utf8") as a, args.candidate.open(encoding="utf8") as b:
             result = compare(map(decode, a), map(decode, b), policy)
+        if args.scenarios:
+            simulate(result, decode(args.scenarios.read_text(encoding="utf8")))
         for dest, render in ((args.html, dashboard), (args.summary, summary)):
             if dest:
                 with dest.open("x", encoding="utf8") as output:
