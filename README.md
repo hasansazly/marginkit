@@ -1,5 +1,9 @@
-# MarginKit 0.5.0 · Public beta
+# MarginKit
 Catch an expensive agent change before merging. Compare two recorded workloads locally by customer with Python 3.10+ and no runtime dependencies.
+
+The published beta is **0.5.0**. For the separate 0.5.1 release candidate,
+see the [candidate test instructions](docs/RELEASE_CANDIDATE.md) and
+[changelog](CHANGELOG.md).
 
 ## Install the beta
 
@@ -43,6 +47,15 @@ This checks supplied traces. It cannot detect omitted charges or verify outcomes
 
 ## Reproduce
 Run python3 -m unittest and python3 benchmark.py with assertions enabled. See RESULTS.txt for one local Python 3.12 run. Timing includes generation and comparison in memory and excludes JSON decoding. Each customer has 900 wins and 100 failures. A hidden tool loop affects only the last customer. The overall margin remains above 95%. The benchmark uses arithmetic series for expected costs. It measures synthetic accounting correctness and has no external competitor scores.
+
+### Release-gate benchmarks
+
+- [Synthetic release decisions](docs/RELEASE_GATE_VERIFICATION.md): per-account
+  vs. pooled thresholds, with an independent oracle and clean controls.
+- [Provider pricing parity](docs/BENCHMARK_PROVIDER_PARITY.md): 1,000 paired
+  OpenAI/Anthropic fixtures compared against pinned LiteLLM.
+- [Recorded OpenHands replay](docs/BENCHMARK_OPENHANDS.md): 499 task pairs and
+  matching gate decisions against Promptfoo with the equivalent custom rule.
 
 ## Contributing
 Open an issue with a minimal anonymized failing trace, the policy and hand-calculated expectations. Include a regression test with changes. Keep the local engine independent of hosted services. Apache License 2.0.
