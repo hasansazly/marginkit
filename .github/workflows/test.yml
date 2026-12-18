@@ -1,0 +1,18 @@
+name: MarginKit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest
+      - run: python3 benchmark.py
+      - run: python3 marginkit.py policy.json base.jsonl base.jsonl
+      - run: |
+          status=0
+          python3 marginkit.py policy.json base.jsonl candidate.jsonl || status=$?
+          test "$status" = 1
