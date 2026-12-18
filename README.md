@@ -1,5 +1,29 @@
-# MarginKit 0.4.0
+# MarginKit 0.5.0 · Public beta
 Catch an expensive agent change before merging. Compare two recorded workloads locally by customer with Python 3.10+ and no runtime dependencies.
+
+## Install the beta
+
+Use Python 3.10+ in a fresh environment. The wheel is hosted on GitHub. The similarly named PyPI project is unrelated.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install https://github.com/hasansazly/marginkit/releases/download/v0.5.0/marginkit_agent_ci-0.5.0-py3-none-any.whl
+marginkit --help
+```
+
+For the demo inputs, download the [tagged source](https://github.com/hasansazly/marginkit/archive/refs/tags/v0.5.0.zip) and run the commands below from the extracted project directory.
+
+## Replay a prior release
+
+```bash
+marginkit-history runs.sqlite save production policy.json base.jsonl
+marginkit-history runs.sqlite save proposed policy.json candidate.jsonl
+marginkit-history runs.sqlite list
+marginkit-history runs.sqlite compare production proposed --html changes.html
+```
+
+The last command deliberately exits 1 on these demo inputs. Open changes.html for the customer impact. Each run stores the full original trace and policy locally with SHA-256 checksums. Use unique names. Supply --policy policy.json during comparison to reprice both runs when the original policies differ. Checksums detect accidental corruption. The database is unencrypted and replay loads both traces into memory. Use trusted files with pseudonymous identifiers, remove sensitive fields first and keep the database out of source control.
 
 ## Try the demo
 ```sh
