@@ -168,6 +168,33 @@ def compare(base, candidate, policy):
     return report
 
 
+
+GATE_REASONS = {
+    "quality": "quality",
+    "margin": "margin",
+    "cost_per_success_growth": "cost per success growth",
+}
+
+
+def counts_summary(report):
+    """Versioned, aggregate-only decision, with no labels or financial totals."""
+    blocked = sum(bool(row["failures"]) for row in report.values())
+    return {
+        "schema_version": 1,
+        "decision": "blocked" if blocked else "pass",
+        "accounts_checked": len(report),
+        "accounts_blocked": blocked,
+        "accounts_by_reason": {
+            key: sum(reason in row["failures"] for row in report.values())
+            for key, reason in GATE_REASONS.items()
+        },
+    }
+
+
+def summary_json(report):
+    return json.dumps(counts_summary(report), sort_keys=True, indent=2) + "\n"
+
+
 def summary(report):
     blocked = sum(bool(row["failures"]) for row in report.values())
     lines = [f"## MarginKit · {blocked} of {len(report)} accounts blocked",
@@ -247,6 +274,7 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--html", type=Path)
     parser.add_argument("--summary", type=Path)
+    parser.add_argument("--summary-json", type=Path, help="Counts-only, versioned decision JSON")
     parser.add_argument("--scenarios", type=Path, help="Named alternative contracts JSON")
     args = parser.parse_args()
     try:
@@ -255,7 +283,8 @@ def main():
             result = compare(map(decode, a), map(decode, b), policy)
         if args.scenarios:
             simulate(result, decode(args.scenarios.read_text(encoding="utf8")))
-        for dest, render in ((args.html, dashboard), (args.summary, summary)):
+        for dest, render in ((args.html, dashboard), (args.summary, summary),
+                             (args.summary_json, summary_json)):
             if dest:
                 with dest.open("x", encoding="utf8") as output:
                     output.write(render(result))
