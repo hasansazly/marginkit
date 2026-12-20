@@ -1,0 +1,168 @@
+{
+  "task_pairs": 499,
+  "input_sha256": [
+    "0a67c9efedc1bb60b65a29bb4b659ee824dafc8e820d34a00eac817b4e2946f8",
+    "2b63414395d8796ca30f65d7ddfe563f3fb7e9dd71e9a705ffc71a2e3916ff5d"
+  ],
+  "python": "3.12.16",
+  "node": "v24.24.0",
+  "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "promptfoo": "0.126.0",
+  "npm_lock_sha256": "39a374de03e3950babe7667b840daa3cdcc3daac36c9234a3f574eec64dc26ca",
+  "shared_prepare_ms": 30.107,
+  "phase_setup_ms": 0.388,
+  "controls": {
+    "marginkit": {
+      "ms": 103.688,
+      "report_bytes": 7738
+    },
+    "promptfoo": {
+      "ms": 2629.229,
+      "report_bytes": 111606
+    }
+  },
+  "warmups": [
+    {
+      "marginkit": {
+        "ms": 61.657,
+        "report_bytes": 22941
+      },
+      "promptfoo": {
+        "ms": 2177.026,
+        "report_bytes": 112254
+      }
+    },
+    {
+      "promptfoo": {
+        "ms": 2913.901,
+        "report_bytes": 112254
+      },
+      "marginkit": {
+        "ms": 53.28,
+        "report_bytes": 22941
+      }
+    }
+  ],
+  "samples": [
+    {
+      "marginkit": {
+        "ms": 67.535,
+        "report_bytes": 22941
+      },
+      "promptfoo": {
+        "ms": 3132.629,
+        "report_bytes": 112255
+      }
+    },
+    {
+      "promptfoo": {
+        "ms": 2624.089,
+        "report_bytes": 112255
+      },
+      "marginkit": {
+        "ms": 144.198,
+        "report_bytes": 22941
+      }
+    },
+    {
+      "marginkit": {
+        "ms": 148.674,
+        "report_bytes": 22941
+      },
+      "promptfoo": {
+        "ms": 3197.679,
+        "report_bytes": 112255
+      }
+    },
+    {
+      "promptfoo": {
+        "ms": 2993.046,
+        "report_bytes": 112254
+      },
+      "marginkit": {
+        "ms": 63.764,
+        "report_bytes": 22941
+      }
+    },
+    {
+      "marginkit": {
+        "ms": 68.888,
+        "report_bytes": 22941
+      },
+      "promptfoo": {
+        "ms": 3280.43,
+        "report_bytes": 112254
+      }
+    },
+    {
+      "promptfoo": {
+        "ms": 4765.785,
+        "report_bytes": 112261
+      },
+      "marginkit": {
+        "ms": 73.155,
+        "report_bytes": 22941
+      }
+    },
+    {
+      "marginkit": {
+        "ms": 77.49,
+        "report_bytes": 22941
+      },
+      "promptfoo": {
+        "ms": 4087.828,
+        "report_bytes": 112255
+      }
+    },
+    {
+      "promptfoo": {
+        "ms": 4456.172,
+        "report_bytes": 112254
+      },
+      "marginkit": {
+        "ms": 65.136,
+        "report_bytes": 22941
+      }
+    },
+    {
+      "marginkit": {
+        "ms": 88.359,
+        "report_bytes": 22941
+      },
+      "promptfoo": {
+        "ms": 4393.049,
+        "report_bytes": 112254
+      }
+    },
+    {
+      "promptfoo": {
+        "ms": 3373.358,
+        "report_bytes": 112255
+      },
+      "marginkit": {
+        "ms": 97.228,
+        "report_bytes": 22941
+      }
+    }
+  ],
+  "median_ms": {
+    "marginkit": 75.32249999999999,
+    "promptfoo": 3326.8940000000002
+  },
+  "speed_ratio": 44.17,
+  "candidate_blocks": [
+    "astropy",
+    "django",
+    "matplotlib",
+    "mwaskom",
+    "pallets",
+    "psf",
+    "pydata",
+    "pylint-dev",
+    "scikit-learn",
+    "sphinx-doc",
+    "sympy"
+  ],
+  "control_blocks": []
+}
