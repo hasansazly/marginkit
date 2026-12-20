@@ -5,18 +5,35 @@ Download the newest published build from [GitHub Releases](https://github.com/ha
 For this checkout, see the [verification instructions](docs/RELEASE_CANDIDATE.md)
 and [changelog](CHANGELOG.md).
 
-## Install the original beta (0.5.0)
+## Quickstart (v0.5.1)
 
-Use Python 3.10+ in a fresh environment. The wheel is hosted on GitHub. The similarly named PyPI project is unrelated.
+Use Python 3.10+ in a fresh directory. Install the wheel from GitHub; the
+similarly named PyPI project is unrelated.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install https://github.com/hasansazly/marginkit/releases/download/v0.5.0/marginkit_agent_ci-0.5.0-py3-none-any.whl
-marginkit --help
+python -m pip install https://github.com/hasansazly/marginkit/releases/download/v0.5.1/marginkit_agent_ci-0.5.1-py3-none-any.whl
+curl -fL https://github.com/hasansazly/marginkit/archive/refs/tags/v0.5.1.zip -o marginkit-v0.5.1.zip
+unzip -q marginkit-v0.5.1.zip
+cd marginkit-0.5.1
 ```
 
-For the demo inputs, download the [tagged source](https://github.com/hasansazly/marginkit/archive/refs/tags/v0.5.0.zip) and run the commands below from the extracted project directory.
+Run the same workload twice for a clean check (exit 0):
+
+```bash
+marginkit policy.json base.jsonl base.jsonl
+```
+
+Then try the candidate with extra search charges. This intentionally blocks
+the release (exit 1), and writes `review.html` for local inspection:
+
+```bash
+marginkit policy.json base.jsonl candidate.jsonl --html review.html
+```
+
+For a saved evaluation export, try the [Promptfoo example](examples/PROMPTFOO.md).
+See the [CLI timing protocol](docs/BENCHMARK_CLI_PROTOCOL.md) for the benchmark.
 
 ## Replay a prior release
 
