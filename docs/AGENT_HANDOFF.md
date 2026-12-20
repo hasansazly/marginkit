@@ -18,6 +18,12 @@ memory savings came with a runtime cost.
   versus 3,326.9 ms median for one preinstalled invocation on the same runner.
   The reports differ; this is a narrow CLI latency result, not a general win.
 
-## Integration review
+## Release preparation
 
-Combine #8, #9 and #10 on an isolated branch; #2 remains excluded. The synthetic ten-workspace example and saved Promptfoo export adapter are from #9; contributor, security and release checklist docs are from #10. Individual checks do not establish combined-tree correctness. Run `python3 -m unittest`, the existing release-gate and clean-wheel workflows, and review the demo instructions in `examples/PROMPTFOO.md`. Do not rerun the timing experiment or publish without approval. Actual customer demand remains unverified.
+PR #11 integrated the timing harness, saved-export example, and contribution
+and release guides. Its exact tested tree is on main at
+`160ba9fba8acf839a7c26f039cf2776676771e83`. The 0.5.1 release proposal adds
+differential ledger checks, exact boundary tests and a single checksummed
+wheel/source-distribution artifact. Wait for combined CI and record the
+candidate commit and hashes before asking for separate release approval.
+Do not use the old 0.5.0 publisher. No private workload was accessed.
