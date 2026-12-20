@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.1 (unpublished)
+## 0.5.1
 
 - Added an isolated Linux wheel build and installation check on CPython
   3.10–3.14, including all three commands and replay from outside the checkout.

@@ -1,7 +1,8 @@
 # Verify the MarginKit 0.5.1 candidate
 
-This candidate is not a published package. The [0.5.0 GitHub beta](https://github.com/hasansazly/marginkit/releases/tag/v0.5.0)
-remains the public release.
+These steps verify the 0.5.1 source and distribution files. See
+[GitHub Releases](https://github.com/hasansazly/marginkit/releases) for
+published builds.
 
 ## Clean start
 
