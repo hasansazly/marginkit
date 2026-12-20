@@ -1,7 +1,8 @@
-# Try MarginKit 0.5.1rc1 locally
+# Verify the MarginKit 0.5.1 candidate
 
-This candidate is not a published package. The [0.5.0 GitHub beta](https://github.com/hasansazly/marginkit/releases/tag/v0.5.0)
-remains the public release.
+These steps verify the 0.5.1 source and distribution files. See
+[GitHub Releases](https://github.com/hasansazly/marginkit/releases) for
+published builds.
 
 ## Clean start
 
@@ -25,6 +26,12 @@ writes a report, and a bad input is rejected with exit 2. It also exercises
 invoice reconciliation and snapshot replay.
 
 ## Review the evidence
+
+Run `python -m unittest test_account_oracle` for the fixed-seed independent
+ledger checks. On GitHub, the clean wheel workflow uploads the wheel, source
+distribution and SHA-256 manifest together as `reviewed-distributions`.
+Use that exact artifact after all five install jobs pass. See the
+[release checklist](RELEASE_CHECKLIST.md) before any publication.
 
 - The synthetic release decisions demonstrate the difference between a pooled
   threshold and a per-account threshold. They do not demonstrate a named

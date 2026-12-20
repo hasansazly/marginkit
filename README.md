@@ -1,11 +1,11 @@
 # MarginKit
 Catch an expensive agent change before merging. Compare two recorded workloads locally by customer with Python 3.10+ and no runtime dependencies.
 
-The published beta is **0.5.0**. For the separate 0.5.1 release candidate,
-see the [candidate test instructions](docs/RELEASE_CANDIDATE.md) and
-[changelog](CHANGELOG.md).
+Download the newest published build from [GitHub Releases](https://github.com/hasansazly/marginkit/releases).
+For this checkout, see the [verification instructions](docs/RELEASE_CANDIDATE.md)
+and [changelog](CHANGELOG.md).
 
-## Install the beta
+## Install the original beta (0.5.0)
 
 Use Python 3.10+ in a fresh environment. The wheel is hosted on GitHub. The similarly named PyPI project is unrelated.
 
