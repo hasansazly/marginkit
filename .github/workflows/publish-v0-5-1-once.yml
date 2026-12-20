@@ -1,0 +1,50 @@
+name: Publish verified MarginKit v0.5.1 once
+on:
+  push:
+    branches: [agent/publish-v0-5-1-once]
+    paths: [.github/workflows/publish-v0-5-1-once.yml]
+
+permissions: {}
+
+jobs:
+  release:
+    if: github.repository == 'hasansazly/marginkit'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: hasansazly/marginkit
+    steps:
+      - name: Check source and verify reviewed files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = '9f78885da540b5efc8cfd5f16aceab27fbc6cfb2'
+          test "$(gh api "repos/$GH_REPO/git/commits/9f78885da540b5efc8cfd5f16aceab27fbc6cfb2" --jq .tree.sha)" = '8ff7095b37fb84290039285b4fdad6aa51353be9'
+          test "$(gh api "repos/$GH_REPO/actions/artifacts/17375928661" --jq .workflow_run.head_sha)" = 'aa5dc4dc67f28e76b9e8e923fd1f14629145aecd'
+          test "$(gh api "repos/$GH_REPO/actions/artifacts/17375928661" --jq .digest)" = 'sha256:fd1e730dc6b00f112bb1feeeea4e5c4a144eaa79a9c0a858840ae6af3b796ea4'
+          mkdir -p reviewed
+          gh run download 50652583419 --repo "$GH_REPO" --name reviewed-distributions --dir reviewed
+          cd reviewed
+          printf '%s\n' '792113406c9a70072726d474395320ae112384fe6afc0c906b12c058f4c0654e  SHA256SUMS' | sha256sum --strict -c -
+          sha256sum --strict -c SHA256SUMS
+      - name: Publish the approved GitHub release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd reviewed
+          cat > "$RUNNER_TEMP/marginkit-release.md" <<'NOTES'
+          MarginKit checks whether an agent change makes individual customer workloads more expensive or less reliable before merge. It compares recorded costs and outcomes offline and does not make live model calls.
+
+          - Includes a runnable Promptfoo export example and a reproducible offline benchmark with raw timings and limitations.
+          - Adds exact-account diagnostics and 384 reproducible workload checks against an independent accounting reference.
+          - The attached wheel passed clean Linux installs on Python 3.10–3.14. Verify the wheel and source distribution with the attached SHA256SUMS.
+
+          Install the attached wheel with `python -m pip install marginkit_agent_ci-0.5.1-py3-none-any.whl`. This release is distributed on GitHub, not PyPI.
+          NOTES
+          gh release create v0.5.1 --repo "$GH_REPO" --target '9f78885da540b5efc8cfd5f16aceab27fbc6cfb2' --draft --title 'MarginKit 0.5.1' --notes-file "$RUNNER_TEMP/marginkit-release.md" marginkit_agent_ci-0.5.1-py3-none-any.whl marginkit_agent_ci-0.5.1.tar.gz SHA256SUMS
+          gh release view v0.5.1 --repo "$GH_REPO" --json isDraft,assets --jq '.isDraft and (.assets | length == 3)' | grep -Fx true
+          gh release edit v0.5.1 --repo "$GH_REPO" --draft=false --latest
+          gh release view v0.5.1 --repo "$GH_REPO" --json url,isDraft,isPrerelease,assets
