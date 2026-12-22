@@ -27,3 +27,19 @@ Follow the [README quickstart](../README.md#quickstart-v051) to try the released
 wheel. A real customer pilot is still unverified and is separate from shipping.
 For future releases, use the [release checklist](RELEASE_CHECKLIST.md) and
 obtain owner approval for the exact version, source and files.
+
+## December 22 swarm candidate (unreleased)
+
+Starting base: `cb2405a20cdc463c7ca1b7d01d089f9f712df854` (public main
+after PR #13). Independent local checks found and fixed zero-usage rejection,
+unsafe POSIX report creation, extreme margin rendering, malformed identifiers,
+and mismatched recorded Promptfoo test contracts. A new
+[capture/replay oracle](CAPTURE_REPLAY_ORACLE.md) tests the three
+entrypoints and metadata capture end to end. The quickstart clarifies expected
+exit codes, repeat-run report naming, and privacy; PowerShell instructions have
+not been tested on native Windows.
+
+The public v0.5.1 release remains unchanged. Structured CI outputs under
+draft PR #14 remain a separate proposal; do not combine or merge without
+testing the exact proposed combined tree. An outside user's real workload
+remains the next adoption milestone.

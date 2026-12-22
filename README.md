@@ -8,18 +8,20 @@ and [changelog](CHANGELOG.md).
 ## Quickstart (v0.5.1)
 
 Use Python 3.10+ in a fresh directory. Install the wheel from GitHub; the
-similarly named PyPI project is unrelated.
+similarly named PyPI project is unrelated. The commands below use Bash on
+Linux/macOS. On Windows, see the [PowerShell quickstart](#windows-powershell-quickstart).
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install https://github.com/hasansazly/marginkit/releases/download/v0.5.1/marginkit_agent_ci-0.5.1-py3-none-any.whl
 curl -fL https://github.com/hasansazly/marginkit/archive/refs/tags/v0.5.1.zip -o marginkit-v0.5.1.zip
-unzip -q marginkit-v0.5.1.zip
+python -m zipfile -e marginkit-v0.5.1.zip .
 cd marginkit-0.5.1
 ```
 
-Run the same workload twice for a clean check (exit 0):
+Compare the same saved workload against itself for a clean check (exit 0).
+Neither command runs the AI model:
 
 ```bash
 marginkit policy.json base.jsonl base.jsonl
@@ -31,6 +33,39 @@ the release (exit 1), and writes `review.html` for local inspection:
 ```bash
 marginkit policy.json base.jsonl candidate.jsonl --html review.html
 ```
+
+Open `review.html` in a browser. Expect one blocked account, with margin falling
+from 97.90% to 47.90% and cost per successful task rising from $0.0021 to
+$0.0521. The JSON printed to the terminal stores currency in billionths of a
+USD and percentages in basis points. Exit 2 instead of 0 or 1 means invalid
+input or a file error. Reports never overwrite existing files: to repeat the
+demo, choose a new filename such as `--html review-2.html`.
+
+For your own traces, keep the JSON output and HTML report private; both
+contain account and task identifiers and financial details.
+
+### Windows PowerShell quickstart
+
+Use an empty directory and run each command in order. Calling the virtual
+environment directly avoids PowerShell activation-policy changes.
+
+```powershell
+py -3 -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install https://github.com/hasansazly/marginkit/releases/download/v0.5.1/marginkit_agent_ci-0.5.1-py3-none-any.whl
+Invoke-WebRequest -Uri https://github.com/hasansazly/marginkit/archive/refs/tags/v0.5.1.zip -OutFile marginkit-v0.5.1.zip
+& .\.venv\Scripts\python.exe -m zipfile -e marginkit-v0.5.1.zip .
+Set-Location marginkit-0.5.1
+& ..\.venv\Scripts\marginkit.exe policy.json base.jsonl base.jsonl
+$LASTEXITCODE
+& ..\.venv\Scripts\marginkit.exe policy.json base.jsonl candidate.jsonl --html review.html
+$LASTEXITCODE
+```
+
+The two exit codes should be 0 and 1 respectively. If `py` is unavailable,
+use `python` to create the environment after checking it is Python 3.10+.
+To use the commands in later sections, either activate this virtual
+environment in your preferred shell or call the executables under
+`..\.venv\Scripts`.
 
 For a saved evaluation export, try the [Promptfoo example](examples/PROMPTFOO.md).
 See the [CLI timing protocol](docs/BENCHMARK_CLI_PROTOCOL.md) for the benchmark.
@@ -112,9 +147,11 @@ The demo deliberately returns 1. Open review.html locally to search accounts, fi
 ## Check a pull request
 
 After your evaluation step produces both traces, add this step to a Linux job with Python 3.10+ and read-only permissions. Keep policy and baseline under trusted control. Protect the resulting check in branch rules if you want to block merges.
+The v0.5.1 action writes aggregate dollar amounts to the GitHub job summary.
+Do not run it with confidential data in a public workflow.
 
 ```yaml
-- uses: hasansazly/marginkit@c7d49826f469aa13bf62003e5dd2673d10609d25
+- uses: hasansazly/marginkit@9f78885da540b5efc8cfd5f16aceab27fbc6cfb2
   with:
     policy: policy.json
     baseline: base.jsonl

@@ -70,6 +70,50 @@ class TestPromptfooLocalExample(unittest.TestCase):
                 convert(left, right, output)
             self.assertFalse(output.exists())
 
+    def test_cli_rejects_changed_inputs_and_quality_definition_for_same_keys(self):
+        root = Path(__file__).resolve().parent
+        original = case(cost=1)
+        original["gradingResult"]["componentResults"][0]["assertion"]["value"] = "expected"
+        changed_input, changed_assertion, changed_type = (deepcopy(original) for _ in range(3))
+        changed_input["testCase"]["vars"]["lead"] = "private different input"
+        changed_assertion["gradingResult"]["componentResults"][0]["assertion"]["value"] = "easier"
+        original["testCase"]["vars"]["flag"] = True
+        for changed in (changed_input, changed_assertion):
+            changed["testCase"]["vars"]["flag"] = True
+        changed_type["testCase"]["vars"]["flag"] = 1
+        with TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            left, right, output = tmp / "a.json", tmp / "b.json", tmp / "out"
+            left.write_text(json.dumps(export(original)), encoding="utf-8")
+            for i, changed in enumerate((changed_input, changed_assertion, changed_type)):
+                output = tmp / f"out-{i}"
+                with self.subTest(changed=i):
+                    right.write_text(json.dumps(export(changed)), encoding="utf-8")
+                    run = subprocess.run(
+                        [sys.executable, root / "examples/promptfoo_export.py",
+                         left, right, output], capture_output=True, text=True)
+                    self.assertEqual(run.returncode, 2)
+                    self.assertIn("test inputs or quality assertions differ", run.stderr)
+                    for private in ("private different input", "private data", "acct-1", "test-1", "easier"):
+                        self.assertNotIn(private, run.stderr)
+                    self.assertFalse(output.exists())
+
+    def test_cli_accepts_changed_response_and_verdict_with_same_contract(self):
+        root = Path(__file__).resolve().parent
+        before, after = case(cost=1), case(False, cost=2)
+        after["response"]["output"] = "different private output"
+        before["prompt"] = {"raw": "old prompt"}
+        after["prompt"] = {"raw": "new prompt"}
+        with TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            left, right, output = tmp / "a.json", tmp / "b.json", tmp / "out"
+            for path, row in ((left, before), (right, after)):
+                path.write_text(json.dumps(export(row)), encoding="utf-8")
+            run = subprocess.run([sys.executable, root / "examples/promptfoo_export.py",
+                                  left, right, output], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertFalse(json.loads((output / "candidate.jsonl").read_text())["ok"])
+
     def test_demo_blocks_only_one_workspace_and_deduplicates_control(self):
         root = Path(__file__).resolve().parent
         with TemporaryDirectory() as tmp:

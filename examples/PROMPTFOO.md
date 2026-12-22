@@ -33,7 +33,11 @@ metadata:
 ```
 
 Export one evaluated variant per run in [Promptfoo's JSON format](https://www.promptfoo.dev/docs/usage/command-line/#promptfoo-export-eval-evalid), with
-matching keys and a real quality assertion for each case. Use existing saved
+matching keys, unchanged test variables and quality assertions for each case.
+The bridge rejects changed saved test inputs or assertion definitions under
+the same key before writing ledgers; prompt and provider changes are allowed.
+This does not prove that external data, evaluator versions, or unrecorded
+configuration are identical between runs. Use existing saved
 exports; there is no need to run a provider for this tutorial.
 
 ```sh

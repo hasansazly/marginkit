@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Accept explicitly measured zero-token final responses while preserving strict usage validation.
+- Create local HTML and Markdown reports with owner-only permissions on POSIX, preserve no-overwrite behavior, and render large integer margins exactly.
+- Reject malformed Unicode identifiers before generating reports.
+- Require unchanged recorded test inputs and assertion definitions when pairing saved Promptfoo evaluations.
+- Add a cross-entrypoint synthetic accounting oracle from capture through invoice reconciliation and replay.
+- Clarify setup, expected outputs, repeated runs, report privacy, and Windows PowerShell instructions.
+
 ## 0.5.1
 
 - Added an isolated Linux wheel build and installation check on CPython
