@@ -48,7 +48,9 @@ totals from the job summary; the default `totals` preserves earlier behavior.
 Downstream steps can read `steps.budget.outputs.decision`,
 `steps.budget.outputs.accounts-checked` and
 `steps.budget.outputs.accounts-blocked`. The decision is `pass`, `blocked`
-or `invalid`. Counts are unset for invalid input. To read a failing step's
+or `invalid`. Counts are unset for invalid input. A missing, unsupported or
+inconsistent internal result is an execution error (exit 3) with no
+decision fields; it is not a policy decision. To read a failing step's
 outputs, use a later step that runs on failure. Don't set
 `continue-on-error` on the production gate if it protects merges. Keep
 baseline and policy files separate from changes under review; inspect detailed
