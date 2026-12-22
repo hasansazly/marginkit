@@ -121,6 +121,9 @@ After your evaluation step produces both traces, add this step to a Linux job wi
     candidate: candidate.jsonl
 ```
 
+For counts-only output and CI result fields, see the
+[automation guide](docs/AUTOMATION_OUTPUTS.md).
+
 ## Evidence and limitations
 
 [External comparison](https://github.com/hasansazly/marginkit/actions/runs/50222270448) used the five recorded usage examples from [OpenAI Prompt Caching 101](https://github.com/openai/openai-cookbook/blob/main/examples/Prompt_Caching101.ipynb). The notebook blob ID is recorded in parity.py. We normalized Chat Completions counters to Responses fields and applied fixed historical text rates. All amounts below are billionths of a dollar.

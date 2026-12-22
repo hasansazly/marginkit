@@ -10,19 +10,83 @@ inputs:
   candidate:
     description: Candidate JSONL
     required: true
+  summary-mode:
+    description: "Job summary detail: totals or counts"
+    default: totals
+outputs:
+  decision:
+    description: "Result: pass, blocked, or invalid"
+    value: ${{ steps.review.outputs.decision }}
+  accounts-checked:
+    description: Number of accounts checked (absent on invalid input)
+    value: ${{ steps.review.outputs.accounts-checked }}
+  accounts-blocked:
+    description: Number of accounts blocked (absent on invalid input)
+    value: ${{ steps.review.outputs.accounts-blocked }}
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: review
+      shell: bash
       env:
         POLICY: ${{ inputs.policy }}
         BASE: ${{ inputs.baseline }}
         NEXT: ${{ inputs.candidate }}
+        SUMMARY_MODE: ${{ inputs.summary-mode }}
       run: |
         dir=$(mktemp -d)
+        trap 'rm -rf -- "$dir"' EXIT
+        case "$SUMMARY_MODE" in
+          totals) extra=(--summary "$dir/check.md");;
+          counts) extra=();;
+          *)
+            echo 'decision=invalid' >> "$GITHUB_OUTPUT"
+            echo 'MarginKit: summary-mode must be totals or counts.' >&2
+            exit 2;;
+        esac
         status=0
-        python3 -I -c 'import os,sys; sys.path.insert(0, os.environ["GITHUB_ACTION_PATH"]); from marginkit import main; sys.exit(main())'  "$POLICY" "$BASE" "$NEXT" --summary "$dir/check.md" > /dev/null || status=$?
-        if [[ -f "$dir/check.md" ]]; then
-          cat "$dir/check.md" >> "$GITHUB_STEP_SUMMARY"
-        fi
+        python3 -I -c 'import os,sys; sys.path.insert(0, os.environ["GITHUB_ACTION_PATH"]); from marginkit import main; sys.exit(main())' "${extra[@]}" --summary-json "$dir/counts.json" -- "$POLICY" "$BASE" "$NEXT" > /dev/null 2> "$dir/local-error" || status=$?
+        case "$status" in
+          0|1)
+            if ! python3 -I - "$dir/counts.json" "$SUMMARY_MODE" "$status" 2> "$dir/output-error" <<'PY'
+        import json, os, sys
+        with open(sys.argv[1], encoding="utf8") as file:
+            report = json.load(file)
+        checked = report["accounts_checked"]
+        blocked = report["accounts_blocked"]
+        reasons = report["accounts_by_reason"]
+        expected = "pass" if sys.argv[3] == "0" else "blocked"
+        if (type(report["schema_version"]) is not int or report["schema_version"] != 1
+                or report["decision"] != expected
+                or type(checked) is not int or type(blocked) is not int
+                or not 0 <= blocked <= checked or checked == 0
+                or bool(blocked) != (expected == "blocked")
+                or set(reasons) != {"quality", "margin", "cost_per_success_growth"}
+                or any(type(n) is not int or not 0 <= n <= blocked for n in reasons.values())
+                or sum(reasons.values()) < blocked):
+            raise ValueError("invalid gate result")
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as file:
+            for key in ("decision", "accounts_checked", "accounts_blocked"):
+                print(f"{key.replace('_', '-')}={report[key]}", file=file)
+        if sys.argv[2] == "counts":
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as file:
+                print(f"## MarginKit · {report['accounts_blocked']} of {report['accounts_checked']} accounts blocked", file=file)
+                print(file=file)
+                for reason, count in report["accounts_by_reason"].items():
+                    print(f"- {reason.replace('_', ' ')}: {count}", file=file)
+        PY
+            then
+                echo 'MarginKit could not complete the check.' >&2
+                exit 3
+            fi
+            if [[ -f "$dir/check.md" ]]; then
+                cat "$dir/check.md" >> "$GITHUB_STEP_SUMMARY"
+            fi;;
+          2)
+            echo 'decision=invalid' >> "$GITHUB_OUTPUT"
+            echo 'MarginKit could not evaluate the input. Check the files locally for details.' >&2;;
+          *)
+            echo 'MarginKit could not complete the check.' >&2
+            exit 3;;
+        esac
         exit "$status"

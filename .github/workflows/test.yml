@@ -18,10 +18,42 @@ jobs:
           test "$status" = 1
       - run: python3 parity.py
       - uses: ./
+        id: clean_gate
         with:
           policy: policy.json
           baseline: base.jsonl
           candidate: base.jsonl
+      - uses: ./
+        id: blocked_gate
+        continue-on-error: true
+        with:
+          policy: policy.json
+          baseline: base.jsonl
+          candidate: candidate.jsonl
+          summary-mode: counts
+      - uses: ./
+        id: invalid_gate
+        continue-on-error: true
+        with:
+          policy: policy.json
+          baseline: base.jsonl
+          candidate: does-not-exist.jsonl
+          summary-mode: counts
+      - name: Check gate outputs for clean, blocked, and invalid inputs
+        env:
+          CLEAN: ${{ steps.clean_gate.outputs.decision }}
+          CHECKED: ${{ steps.clean_gate.outputs.accounts-checked }}
+          CLEAN_BLOCKED: ${{ steps.clean_gate.outputs.accounts-blocked }}
+          BLOCKED: ${{ steps.blocked_gate.outputs.decision }}
+          BLOCK_COUNT: ${{ steps.blocked_gate.outputs.accounts-blocked }}
+          BLOCK_OUTCOME: ${{ steps.blocked_gate.outcome }}
+          INVALID: ${{ steps.invalid_gate.outputs.decision }}
+          INVALID_COUNT: ${{ steps.invalid_gate.outputs.accounts-checked }}
+          INVALID_OUTCOME: ${{ steps.invalid_gate.outcome }}
+        run: |
+          test "$CLEAN/$CHECKED/$CLEAN_BLOCKED" = pass/1/0
+          test "$BLOCKED/$BLOCK_COUNT/$BLOCK_OUTCOME" = blocked/1/failure
+          test "$INVALID/$INVALID_COUNT/$INVALID_OUTCOME" = invalid//failure
   package:
     runs-on: ubuntu-latest
     steps:
