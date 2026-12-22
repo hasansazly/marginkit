@@ -3,6 +3,7 @@ import argparse
 from heapq import nlargest
 from margin_contracts import settle, target, validate, simulate
 import json
+import os
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -29,6 +30,10 @@ def number(x):
 
 def label(x):
     require(isinstance(x, str) and x.strip(), "missing identifier")
+    try:
+        x.encode("utf8")
+    except UnicodeEncodeError:
+        raise ValueError("identifier must be valid Unicode") from None
     return x
 
 
@@ -76,6 +81,13 @@ def expand(row):
         seen[uid] = meters
         for meter, units in meters.items():
             if units:
+                events.append([json.dumps([uid, meter]), meter, units])
+    # Preserve explicit evidence of zero usage for an otherwise empty task.
+    # Nonzero usage and explicit tool events retain their existing behavior.
+    # As with raw zero-unit events, each emitted meter still needs a rate.
+    if not events:
+        for uid, meters in seen.items():
+            for meter, units in meters.items():
                 events.append([json.dumps([uid, meter]), meter, units])
     row["events"] = events
     return row
@@ -187,6 +199,15 @@ def usd(n):
     return f"{'-' if n < 0 else ''}${dollars:,}.{fraction:09d}".rstrip("0").rstrip(".")
 
 
+def write_report(dest, content):
+    """Create a local report without granting other users read access or overwriting."""
+    # Validate the encoding before opening the new file, so malformed Unicode
+    # cannot leave an empty artifact. The caller's umask can restrict further.
+    data = content.encode("utf8")
+    with open(dest, "xb", opener=lambda path, flags: os.open(path, flags, 0o600)) as output:
+        output.write(data)
+
+
 def dashboard(report):
     from html import escape
     blocked = sum(bool(r["failures"]) for r in report.values())
@@ -199,7 +220,8 @@ def dashboard(report):
                 if v is None:
                     return "—"
                 if key == "margin_bp":
-                    return f"{v / 100:.2f}%"
+                    whole, fraction = divmod(abs(v), 100)
+                    return f"{'-' if v < 0 else ''}{whole}.{fraction:02d}%"
                 return str(v) if key in ("tasks", "wins") else usd(v)
             a, b = (fmt(r[k][key]) for k in ("base", "candidate"))
             rows.append(f"<tr><td>{key.replace('_bp','').replace('_',' ')}</td><td>{a}</td><td>{b}</td></tr>")
@@ -257,8 +279,7 @@ def main():
             simulate(result, decode(args.scenarios.read_text(encoding="utf8")))
         for dest, render in ((args.html, dashboard), (args.summary, summary)):
             if dest:
-                with dest.open("x", encoding="utf8") as output:
-                    output.write(render(result))
+                write_report(dest, render(result))
         print(json.dumps(result, indent=2, sort_keys=True))
         return int(any(r["failures"] for r in result.values()))
     except (ValueError, TypeError, KeyError, OSError, IndexError, RecursionError) as error:

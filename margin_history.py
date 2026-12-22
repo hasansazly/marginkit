@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from marginkit import compare, decode, dashboard, label, require
+from marginkit import compare, decode, dashboard, label, require, write_report
 
 
 def digest(data):
@@ -85,8 +85,7 @@ def main():
             require(policy is not None or not args.policy, "invalid policy")
             result = replay(db, args.base, args.candidate, policy)
             if args.html:
-                with args.html.open("x", encoding="utf8") as output:
-                    output.write(dashboard(result))
+                write_report(args.html, dashboard(result))
             print(json.dumps(result, sort_keys=True, indent=2))
             return int(any(r["failures"] for r in result.values()))
     except (sqlite3.Error, ValueError, OSError, KeyError, TypeError, IndexError, RecursionError) as exc:

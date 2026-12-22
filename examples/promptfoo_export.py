@@ -50,7 +50,20 @@ def _row(row):
                            "events": [["response", "provider_usd_nano", units]]}
 
 
-def project(export, label):
+def _same_contract(left, right):
+    """Compare JSON values without Python's True == 1 coercion."""
+    if type(left) is bool or type(right) is bool:
+        return left is right
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(
+            _same_contract(left[k], right[k]) for k in left)
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(
+            _same_contract(a, b) for a, b in zip(left, right))
+    return left == right
+
+
+def project(export, label, contracts=None):
     try:
         rows = export["results"]["results"]
         if not isinstance(rows, list) or not rows:
@@ -65,6 +78,16 @@ def project(export, label):
             if key in output:
                 raise ValueError("duplicate account/case pair; export exactly one variant per side")
             output[key] = ledger
+            if contracts is not None:
+                # Keep private test definitions only in memory. Intentionally don't
+                # compare prompt/provider/response/outcome: those may be changed
+                # by the candidate under evaluation.
+                test = row["testCase"]
+                contracts[key] = {
+                    "input": {k: test[k] for k in ("vars", "assert") if k in test},
+                    "quality": [check["assertion"]
+                                for check in row["gradingResult"]["componentResults"]],
+                }
         except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError) as exc:
             # Report position and controlled text, never raw prompts, account IDs or outputs.
             detail = str(exc) if type(exc) is ValueError else "missing or invalid result fields"
@@ -77,10 +100,14 @@ def convert(before, after, output):
         return json.loads(path.read_text(encoding="utf-8"), parse_float=Decimal,
                           object_pairs_hook=unique)
 
-    baseline = project(read(before), "baseline")
-    candidate = project(read(after), "candidate")
+    baseline_contracts, candidate_contracts = {}, {}
+    baseline = project(read(before), "baseline", baseline_contracts)
+    candidate = project(read(after), "candidate", candidate_contracts)
     if baseline.keys() != candidate.keys():
         raise ValueError("baseline and candidate must have identical account/case keys")
+    if any(not _same_contract(baseline_contracts[key], candidate_contracts[key])
+           for key in baseline):
+        raise ValueError("baseline and candidate test inputs or quality assertions differ")
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     for name, ledger in (("base", baseline), ("candidate", candidate)):
         (output / f"{name}.jsonl").write_text(
